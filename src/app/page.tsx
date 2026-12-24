@@ -1,82 +1,47 @@
 "use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { useState } from "react";
-
-const menu = [
-  { section: "VISÃO GERAL", items: [{ label: "Dashboard", icon: "▦" }] },
-  { section: "COMERCIAL", items: [
-    { label: "Empresas", icon: "▤" },
-    { label: "Contatos", icon: "♙" },
-    { label: "Oportunidades", icon: "◎" },
-    { label: "Propostas", icon: "▧" },
-    { label: "Contratos", icon: "▣" }
-  ]},
-  { section: "GESTÃO", items: [
-    { label: "Tarefas", icon: "✓" },
-    { label: "Atividades", icon: "↗" },
-    { label: "Relatórios", icon: "▥" }
-  ]}
-];
-
-export default function Home() {
-  const [active, setActive] = useState("Dashboard");
-  const [mobileMenu, setMobileMenu] = useState(false);
-
-  return (
-    <main className="shell">
-      <aside className={mobileMenu ? "sidebar sidebarOpen" : "sidebar"}>
-        <div className="brand">
-          <div className="brandLogo"><img src="/ds-producoes.svg" alt="DS Produções" /></div>
-          <div><strong>DS PRODUÇÕES</strong><span>27.062.031/0001-23</span></div>
-        </div>
-        <div className="workspace"><span className="workspaceDot" /> Espaço de trabalho <b>⌄</b></div>
-        <nav>
-          {menu.map(group => <div className="navGroup" key={group.section}>
-            <p>{group.section}</p>
-            {group.items.map(item => <button key={item.label} onClick={() => { setActive(item.label); setMobileMenu(false); }} className={active === item.label ? "navItem active" : "navItem"}>
-              <span className="navIcon">{item.icon}</span>{item.label}
-            </button>)}
-          </div>)}
-        </nav>
-        <div className="sidebarBottom"><div className="avatar"><img src="/ds-producoes.svg" alt="" /></div><div><strong>DS Produções</strong><span>CNPJ 27.062.031/0001-23</span></div><button aria-label="Configurações">⚙</button></div>
-      </aside>
-
-      <section className="mainArea">
-        <header className="topbar">
-          <button className="mobileToggle" onClick={() => setMobileMenu(!mobileMenu)}>☰</button>
-          <div className="breadcrumb">Workspace <span>/</span> <strong>{active}</strong></div>
-          <div className="topActions"><span className="status"><i /> Sistema online</span><button className="iconButton" aria-label="Notificações">♧</button><div className="userAvatar"><img src="/ds-producoes.svg" alt="DS Produções" /></div></div>
-        </header>
-        <div className="content">
-          <div className="pageHeading">
-            <div><div className="eyebrow">PAINEL DE CONTROLE</div><h1>{active === "Dashboard" ? "Visão geral" : active}</h1><p>Acompanhe e gerencie a operação comercial da DS Produções.</p></div>
-            <button className="primaryButton" onClick={() => setActive("Empresas")}>＋ Novo cadastro</button>
-          </div>
-
-          <div className="welcomePanel">
-            <div><span className="welcomeTag">DS PRODUÇÕES</span><h2>Seu comercial, em um só lugar.</h2><p>Organize relacionamentos, acompanhe oportunidades e transforme negociações em resultados.</p></div>
-            <div className="welcomeGraphic"><div className="graphicLogo"><img src="/ds-producoes.svg" alt="DS Produções" /></div><span className="orbit orbitOne" /><span className="orbit orbitTwo" /></div>
-          </div>
-
-          <div className="sectionTitle"><div><h2>Indicadores comerciais</h2><p>Resumo da operação</p></div><span className="period">Este mês　⌄</span></div>
-          <div className="statsGrid">
-            <article className="statCard"><div className="statTop"><span>Empresas cadastradas</span><b className="statIcon violet">▤</b></div><strong>—</strong><small>Base de clientes</small></article>
-            <article className="statCard"><div className="statTop"><span>Oportunidades abertas</span><b className="statIcon blue">◎</b></div><strong>—</strong><small>Em negociação</small></article>
-            <article className="statCard"><div className="statTop"><span>Propostas enviadas</span><b className="statIcon orange">▧</b></div><strong>—</strong><small>Aguardando retorno</small></article>
-            <article className="statCard"><div className="statTop"><span>Contratos ativos</span><b className="statIcon green">▣</b></div><strong>—</strong><small>Relacionamentos ativos</small></article>
-          </div>
-
-          <div className="dashboardGrid">
-            <article className="panel pipeline"><div className="panelHeader"><div><h3>Funil de oportunidades</h3><p>Acompanhe cada etapa comercial</p></div><button onClick={() => setActive("Oportunidades")}>Ver oportunidades ↗</button></div>
-              <div className="emptyState"><div className="emptyIcon">◎</div><strong>Seu funil começa aqui</strong><span>Cadastre uma oportunidade para acompanhar suas negociações.</span><button onClick={() => setActive("Oportunidades")}>Criar oportunidade</button></div>
-            </article>
-            <article className="panel quick"><div className="panelHeader"><div><h3>Acesso rápido</h3><p>Atalhos para sua rotina</p></div></div>
-              <div className="quickGrid">{[{icon:"＋",name:"Nova empresa",to:"Empresas"},{icon:"♙",name:"Novo contato",to:"Contatos"},{icon:"◎",name:"Oportunidade",to:"Oportunidades"},{icon:"▧",name:"Criar proposta",to:"Propostas"}].map(x=><button key={x.name} onClick={()=>setActive(x.to)}><b>{x.icon}</b><span>{x.name}</span><i>↗</i></button>)}</div>
-            </article>
-          </div>
-          <div className="footerNote"><span>DS PRODUÇÕES CRM</span><span>CNPJ: 27.062.031/0001-23 · Plataforma de gestão comercial</span></div>
-        </div>
-      </section>
-    </main>
-  );
+type Row = Record<string, any>;
+const modules = [
+ {label:"Dashboard",entity:"",fields:[]},
+ {label:"Empresas",entity:"companies",fields:[["name","Nome da empresa"],["legal_name","Razão social"],["tax_id","CNPJ"],["email","E-mail"],["phone","Telefone"],["website","Site"],["industry","Segmento"],["status","Status","select","active|Ativa,lead|Lead,inactive|Inativa"],["notes","Observações","textarea"]]},
+ {label:"Contatos",entity:"contacts",fields:[["name","Nome"],["company_id","ID da empresa"],["email","E-mail"],["phone","Telefone"],["position","Cargo"],["is_primary","Contato principal","select","false|Não,true|Sim"],["notes","Observações","textarea"]]},
+ {label:"Oportunidades",entity:"opportunities",fields:[["title","Oportunidade"],["company_id","ID da empresa"],["contact_id","ID do contato"],["description","Descrição","textarea"],["stage","Etapa","select","prospecting|Prospecção,qualification|Qualificação,proposal|Proposta,negotiation|Negociação,won|Ganha,lost|Perdida"],["value_cents","Valor em centavos","number"],["probability","Probabilidade (%)","number"],["expected_close_date","Previsão de fechamento","date"],["lost_reason","Motivo da perda"]]},
+ {label:"Propostas",entity:"proposals",fields:[["title","Título"],["company_id","ID da empresa"],["opportunity_id","ID da oportunidade"],["code","Código"],["amount_cents","Valor em centavos","number"],["status","Status","select","draft|Rascunho,sent|Enviada,accepted|Aceita,rejected|Recusada,expired|Expirada"],["valid_until","Validade","date"],["document_url","Link do documento"],["notes","Observações","textarea"]]},
+ {label:"Contratos",entity:"contracts",fields:[["title","Título"],["company_id","ID da empresa"],["proposal_id","ID da proposta"],["amount_cents","Valor em centavos","number"],["status","Status","select","draft|Rascunho,active|Ativo,completed|Concluído,cancelled|Cancelado"],["starts_on","Início","date"],["ends_on","Fim","date"],["document_url","Link do documento"],["notes","Observações","textarea"]]},
+ {label:"Tarefas",entity:"tasks",fields:[["title","Tarefa"],["description","Descrição","textarea"],["status","Status","select","pending|Pendente,in_progress|Em andamento,done|Concluída,cancelled|Cancelada"],["priority","Prioridade","select","low|Baixa,normal|Normal,high|Alta,urgent|Urgente"],["due_at","Prazo","date"],["company_id","ID da empresa"],["opportunity_id","ID da oportunidade"]]},
+ {label:"Atividades",entity:"activities",fields:[["kind","Tipo","select","call|Ligação,meeting|Reunião,email|E-mail,whatsapp|WhatsApp,note|Anotação,other|Outro"],["subject","Assunto"],["body","Descrição","textarea"],["happened_at","Data","date"],["company_id","ID da empresa"],["contact_id","ID do contato"],["opportunity_id","ID da oportunidade"]]},
+ {label:"Financeiro",entity:"financial_entries",fields:[["kind","Tipo","select","receivable|A receber,payable|A pagar"],["description","Descrição"],["amount_cents","Valor em centavos","number"],["status","Status","select","pending|Pendente,paid|Pago,overdue|Atrasado,cancelled|Cancelado"],["due_date","Vencimento","date"],["paid_at","Pagamento","date"],["company_id","ID da empresa"],["contract_id","ID do contrato"],["category","Categoria"],["notes","Observações","textarea"]]},
+ {label:"Relatórios",entity:"",fields:[]}
+] as const;
+const labelFor=(key:string)=>({created_at:"Criado em",updated_at:"Atualizado em",name:"Nome",title:"Título",status:"Status",stage:"Etapa",value_cents:"Valor (centavos)",amount_cents:"Valor (centavos)",email:"E-mail",phone:"Telefone",company_id:"Empresa ID",id:"ID"} as Record<string,string>)[key]||key.replaceAll("_"," ");
+export default function Home(){
+ const [active,setActive]=useState("Dashboard"),[rows,setRows]=useState<Row[]>([]),[counts,setCounts]=useState<Record<string,number>>({}),[loading,setLoading]=useState(false),[error,setError]=useState(""),[authenticated,setAuthenticated]=useState(false),[configured,setConfigured]=useState(true),[password,setPassword]=useState(""),[loginError,setLoginError]=useState(""),[editing,setEditing]=useState<Row|null>(null),[form,setForm]=useState<Row>({}),[mobileMenu,setMobileMenu]=useState(false);
+ const current=modules.find(m=>m.label===active)!;
+ const refresh=useCallback(async(entity:string)=>{
+   if(!entity)return;
+   setLoading(true);setError("");
+   try{const r=await fetch("/api/records?entity="+entity);const j=await r.json();if(!r.ok)throw new Error(j.error||"Falha ao carregar");setRows(j.data||[]);}
+   catch(e){setError(e instanceof Error?e.message:"Erro ao carregar dados");setRows([]);}
+   finally{setLoading(false);}
+ },[]);
+ const loadStatus=useCallback(async()=>{const r=await fetch("/api/auth");const j=await r.json();setAuthenticated(j.authenticated);setConfigured(j.configured);},[]);
+ useEffect(()=>{loadStatus();},[loadStatus]);
+ useEffect(()=>{if(authenticated&&current.entity)refresh(current.entity);else setRows([]);},[authenticated,current.entity,refresh]);
+ useEffect(()=>{if(!authenticated)return;Promise.all(["companies","opportunities","proposals","contracts"].map(async e=>{try{const r=await fetch("/api/records?entity="+e);const j=await r.json();if(r.ok)setCounts(x=>({...x,[e]:(j.data||[]).length}));}catch{}}));},[authenticated]);
+ const doLogin=async(e:React.FormEvent)=>{e.preventDefault();setLoginError("");try{const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});const j=await r.json();if(!r.ok)throw new Error(j.error);setAuthenticated(true);setPassword("");}catch(err){setLoginError(err instanceof Error?err.message:"Falha no login");}};
+ const logout=async()=>{await fetch("/api/auth",{method:"DELETE"});setAuthenticated(false);setActive("Dashboard");};
+ const openNew=()=>{setEditing(null);setForm({});};
+ const save=async(e:React.FormEvent)=>{e.preventDefault();const entity=current.entity;if(!entity)return;const clean={...form};for(const k of Object.keys(clean))if(clean[k]==="")clean[k]=null;
+   const r=await fetch("/api/records?entity="+entity+(editing?"&id="+editing.id:""),{method:editing?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(clean)});const j=await r.json();if(!r.ok){setError(j.error||"Não foi possível salvar");return;}setEditing(null);setForm({});refresh(entity);
+ };
+ const remove=async(id:string)=>{if(!confirm("Excluir este registro? Esta ação não pode ser desfeita."))return;const r=await fetch("/api/records?entity="+current.entity+"&id="+id,{method:"DELETE"});const j=await r.json();if(!r.ok){setError(j.error);return;}refresh(current.entity);};
+ const money=(v:any)=>v==null?"—":(Number(v)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+ if(!authenticated)return <main className="loginShell"><form className="loginCard" onSubmit={doLogin}><img src="/ds-producoes.svg" alt="DS Produções"/><h1>DS Produções CRM</h1><p>Acesse o painel de gestão comercial.</p>{!configured&&<div className="errorBox">Configure CRM_ADMIN_PASSWORD e CRM_SESSION_SECRET nas variáveis de ambiente da Vercel para ativar o acesso.</div>}<label>Senha de acesso<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label>{loginError&&<div className="errorBox">{loginError}</div>}<button className="primaryButton" disabled={!configured}>Entrar no CRM</button></form></main>;
+ return <main className="shell"><aside className={mobileMenu?"sidebar sidebarOpen":"sidebar"}><div className="brand"><div className="brandLogo"><img src="/ds-producoes.svg" alt="DS Produções"/></div><div><strong>DS PRODUÇÕES</strong><span>27.062.031/0001-23</span></div></div><div className="workspace"><span className="workspaceDot"/> Espaço de trabalho</div><nav>{modules.map(m=><button key={m.label} className={active===m.label?"navItem active":"navItem"} onClick={()=>{setActive(m.label);setMobileMenu(false);}}><span className="navIcon">{m.label==="Dashboard"?"▦":"•"}</span>{m.label}</button>)}</nav><div className="sidebarBottom"><div className="avatar"><img src="/ds-producoes.svg" alt=""/></div><div><strong>DS Produções</strong><span>Administrador</span></div><button onClick={logout} title="Sair">↪</button></div></aside>
+ <section className="mainArea"><header className="topbar"><button className="mobileToggle" onClick={()=>setMobileMenu(!mobileMenu)}>☰</button><div className="breadcrumb">Workspace <span>/</span> <strong>{active}</strong></div><div className="topActions"><span className="status"><i/> Sessão protegida</span><button className="iconButton" onClick={logout}>Sair</button></div></header>
+ <div className="content"><div className="pageHeading"><div><div className="eyebrow">PAINEL DE CONTROLE</div><h1>{active==="Dashboard"?"Visão geral":active}</h1><p>Gerencie a operação comercial da DS Produções.</p></div>{current.entity&&<button className="primaryButton" onClick={openNew}>＋ Novo cadastro</button>}</div>
+ {active==="Dashboard"? <><div className="welcomePanel"><div><span className="welcomeTag">DS PRODUÇÕES</span><h2>Seu comercial, em um só lugar.</h2><p>Clientes, negociações, contratos e rotina organizados em um único painel.</p></div><div className="welcomeGraphic"><div className="graphicLogo"><img src="/ds-producoes.svg" alt="DS Produções"/></div></div></div><div className="statsGrid">{[["Empresas","companies"],["Oportunidades","opportunities"],["Propostas","proposals"],["Contratos","contracts"]].map(([n,k])=><article className="statCard" key={k}><div className="statTop"><span>{n}</span></div><strong>{counts[k]??"—"}</strong><small>Registros cadastrados</small></article>)}</div><div className="panel"><h3>Acesso rápido</h3><div className="quickGrid">{modules.filter(m=>m.entity).map(m=><button key={m.label} onClick={()=>setActive(m.label)}><b>＋</b><span>{m.label}</span></button>)}</div></div></>:active==="Relatórios"?<div className="panel"><h3>Resumo comercial</h3><p>Empresas: {counts.companies??"—"} · Oportunidades: {counts.opportunities??"—"} · Propostas: {counts.proposals??"—"} · Contratos: {counts.contracts??"—"}</p><p>Os indicadores são calculados a partir dos registros cadastrados.</p></div>:<div className="panel"><div className="panelHeader"><div><h3>{active}</h3><p>Cadastro e acompanhamento dos registros</p></div><button onClick={()=>refresh(current.entity)}>Atualizar ↻</button></div>{error&&<div className="errorBox">{error}</div>}{loading?<p>Carregando...</p>:rows.length===0?<div className="emptyState"><div className="emptyIcon">＋</div><strong>Nenhum registro encontrado</strong><span>Comece adicionando o primeiro cadastro.</span><button onClick={openNew}>Novo cadastro</button></div>:<div className="tableWrap"><table><thead><tr>{Object.keys(rows[0]).filter(k=>!["address","notes","description","body","document_url","lost_reason"].includes(k)).slice(0,7).map(k=><th key={k}>{labelFor(k)}</th>)}<th>Ações</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}>{Object.keys(rows[0]).filter(k=>!["address","notes","description","body","document_url","lost_reason"].includes(k)).slice(0,7).map(k=><td key={k}>{k.endsWith("_cents")?money(row[k]):String(row[k]??"—")}</td>)}<td><button className="textAction" onClick={()=>{setEditing(row);setForm(Object.fromEntries(current.fields.map(f=>[f[0],row[f[0]]??""])));}}>Editar</button><button className="textAction danger" onClick={()=>remove(row.id)}>Excluir</button></td></tr>)}</tbody></table></div>}</div>}
+ {current.entity&&(editing!==null||Object.keys(form).length>0)&&<div className="modalBackdrop"><form className="recordForm" onSubmit={save}><div className="panelHeader"><h3>{editing?"Editar":"Novo"} · {active}</h3><button type="button" onClick={()=>{setEditing(null);setForm({});}}>✕</button></div><div className="formGrid">{current.fields.map(f=><label key={f[0]}>{f[1]}{f[2]==="textarea"?<textarea value={form[f[0]]??""} onChange={e=>setForm(x=>({...x,[f[0]]:e.target.value}))}/>:f[2]==="select"?<select value={String(form[f[0]]??"")} onChange={e=>setForm(x=>({...x,[f[0]]:f[0]==="is_primary"?e.target.value==="true":e.target.value}))}><option value="">Selecione</option>{(f[3]||"").split(",").map(opt=>{const [v,l]=opt.split("|");return <option key={v} value={v}>{l}</option>})}</select>:<input type={f[2]==="number"?"number":f[2]==="date"?"date":"text"} value={form[f[0]]??""} onChange={e=>setForm(x=>({...x,[f[0]]:e.target.value}))}/>}</label>)}</div><div className="formActions"><button type="button" onClick={()=>{setEditing(null);setForm({});}}>Cancelar</button><button className="primaryButton">Salvar registro</button></div></form></div>}
+ <div className="footerNote"><span>DS PRODUÇÕES CRM</span><span>Gestão comercial · Sessão protegida</span></div></div></section></main>;
 }
