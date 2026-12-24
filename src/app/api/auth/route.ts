@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSession, clearSession } from "@/lib/session";
+import { createSession, clearSession, hasSession } from "@/lib/session";
 import { timingSafeEqual } from "node:crypto";
 export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
@@ -22,3 +22,5 @@ export async function DELETE() {
   response.cookies.set(clearSession(),"",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",path:"/",maxAge:0});
   return response;
 }
+
+export async function GET(req: NextRequest) { return NextResponse.json({authenticated:hasSession(req),configured:!!process.env.CRM_ADMIN_PASSWORD && !!process.env.CRM_SESSION_SECRET}); }
