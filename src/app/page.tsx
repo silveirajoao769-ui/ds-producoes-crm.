@@ -38,14 +38,14 @@ export default function Home() {
             </button>)}
           </div>)}
         </nav>
-        <div className="sidebarBottom"><div className="avatar">DS</div><div><strong>DS Produções</strong><span>CNPJ 27.062.031/0001-23</span></div><button aria-label="Configurações">⚙</button></div>
+        <div className="sidebarBottom"><div className="avatar"><img src="/ds-producoes.svg" alt="" /></div><div><strong>DS Produções</strong><span>CNPJ 27.062.031/0001-23</span></div><button aria-label="Configurações">⚙</button></div>
       </aside>
 
       <section className="mainArea">
         <header className="topbar">
           <button className="mobileToggle" onClick={() => setMobileMenu(!mobileMenu)}>☰</button>
           <div className="breadcrumb">Workspace <span>/</span> <strong>{active}</strong></div>
-          <div className="topActions"><span className="status"><i /> Sistema online</span><button className="iconButton" aria-label="Notificações">♧</button><div className="userAvatar">DS</div></div>
+          <div className="topActions"><span className="status"><i /> Sistema online</span><button className="iconButton" aria-label="Notificações">♧</button><div className="userAvatar"><img src="/ds-producoes.svg" alt="DS Produções" /></div></div>
         </header>
         <div className="content">
           <div className="pageHeading">
