@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   if (!process.env.DATABASE_URL) return NextResponse.json({error:"Configure DATABASE_URL na Vercel."},{status:503});
   try {
     pool ??= new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:false},max:1,connectionTimeoutMillis:8000});
-    const sql = await readFile(process.cwd()+"/database/schema.sql","utf8");
+    const sql = await readFile(new URL("../../../../../database/schema.sql", import.meta.url),"utf8");
     await pool.query(sql);
     return NextResponse.json({ok:true,message:"Estrutura do CRM criada/verificada com sucesso."});
   } catch {
