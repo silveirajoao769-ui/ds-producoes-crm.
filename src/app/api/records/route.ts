@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
+import { hasSession } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Entity = "companies" | "contacts" | "opportunities" | "proposals" | "contracts" | "tasks" | "activities" | "financial_entries";
 const fields: Record<Entity, string[]> = {
-  companies: ["name","legal_name","tax_id","email","phone","website","industry","notes","status"],
+  companies: ["name","legal_name","tax_id","email","phone","website","industry","address","notes","status"],
   contacts: ["company_id","name","email","phone","position","is_primary","notes"],
   opportunities: ["company_id","contact_id","title","description","stage","value_cents","probability","expected_close_date","lost_reason"],
   proposals: ["opportunity_id","company_id","code","title","amount_cents","status","valid_until","document_url","notes"],
@@ -24,10 +25,7 @@ function db() {
   pool ??= new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3, connectionTimeoutMillis: 5000 });
   return pool;
 }
-function authorized(req: NextRequest) {
-  const key = process.env.CRM_API_KEY;
-  return !!key && req.headers.get("x-crm-api-key") === key;
-}
+function authorized(req: NextRequest) { return hasSession(req); }
 function entityFrom(req: NextRequest): Entity | null {
   const raw = req.nextUrl.searchParams.get("entity") || "";
   return Object.hasOwn(fields, raw) ? raw as Entity : null;
