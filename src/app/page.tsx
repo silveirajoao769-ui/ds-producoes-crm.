@@ -27,7 +27,7 @@ export default function Home() {
       <aside className={mobileMenu ? "sidebar sidebarOpen" : "sidebar"}>
         <div className="brand">
           <div className="brandMark">DS</div>
-          <div><strong>DS PRODUÇÕES</strong><span>GESTÃO COMERCIAL</span></div>
+          <div><strong>DS PRODUÇÕES</strong><span>27.062.031/0001-23</span></div>
         </div>
         <div className="workspace"><span className="workspaceDot" /> Espaço de trabalho <b>⌄</b></div>
         <nav>
@@ -38,7 +38,7 @@ export default function Home() {
             </button>)}
           </div>)}
         </nav>
-        <div className="sidebarBottom"><div className="avatar">DS</div><div><strong>DS Produções</strong><span>Administrador</span></div><button aria-label="Configurações">⚙</button></div>
+        <div className="sidebarBottom"><div className="avatar">DS</div><div><strong>DS Produções</strong><span>CNPJ 27.062.031/0001-23</span></div><button aria-label="Configurações">⚙</button></div>
       </aside>
 
       <section className="mainArea">
@@ -74,7 +74,7 @@ export default function Home() {
               <div className="quickGrid">{[{icon:"＋",name:"Nova empresa",to:"Empresas"},{icon:"♙",name:"Novo contato",to:"Contatos"},{icon:"◎",name:"Oportunidade",to:"Oportunidades"},{icon:"▧",name:"Criar proposta",to:"Propostas"}].map(x=><button key={x.name} onClick={()=>setActive(x.to)}><b>{x.icon}</b><span>{x.name}</span><i>↗</i></button>)}</div>
             </article>
           </div>
-          <div className="footerNote"><span>DS PRODUÇÕES CRM</span><span>Plataforma de gestão comercial</span></div>
+          <div className="footerNote"><span>DS PRODUÇÕES CRM</span><span>CNPJ: 27.062.031/0001-23 · Plataforma de gestão comercial</span></div>
         </div>
       </section>
     </main>
