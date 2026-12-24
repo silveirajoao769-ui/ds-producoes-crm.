@@ -153,3 +153,36 @@ CREATE INDEX IF NOT EXISTS tasks_due_idx ON tasks(due_at) WHERE status IN ('pend
 CREATE INDEX IF NOT EXISTS activities_company_date_idx ON activities(company_id, happened_at DESC);
 CREATE INDEX IF NOT EXISTS financial_status_due_idx ON financial_entries(status, due_date);
 CREATE INDEX IF NOT EXISTS audit_logs_created_idx ON audit_logs(created_at DESC);
+
+
+-- Operação de produção e catálogo comercial da DS Produções
+CREATE TABLE IF NOT EXISTS catalog_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  category TEXT,
+  description TEXT,
+  price_cents BIGINT NOT NULL DEFAULT 0 CHECK (price_cents >= 0),
+  duration_minutes INTEGER CHECK (duration_minutes IS NULL OR duration_minutes >= 0),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS productions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
+  contact_id UUID REFERENCES contacts(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  production_type TEXT,
+  status TEXT NOT NULL DEFAULT 'briefing' CHECK (status IN ('briefing','scheduled','in_progress','editing','review','delivered','cancelled')),
+  scheduled_at TIMESTAMPTZ,
+  delivery_date DATE,
+  budget_cents BIGINT NOT NULL DEFAULT 0 CHECK (budget_cents >= 0),
+  team_notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS productions_status_date_idx ON productions(status, scheduled_at);
+CREATE INDEX IF NOT EXISTS productions_company_idx ON productions(company_id);
+CREATE INDEX IF NOT EXISTS catalog_items_status_idx ON catalog_items(status);
