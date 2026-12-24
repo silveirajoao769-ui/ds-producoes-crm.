@@ -5,7 +5,7 @@ import { hasSession } from "@/lib/session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Entity = "companies" | "contacts" | "opportunities" | "proposals" | "contracts" | "productions" | "catalog_items" | "tasks" | "activities" | "financial_entries";
+type Entity = "companies" | "contacts" | "opportunities" | "proposals" | "contracts" | "productions" | "catalog_items" | "message_templates" | "tasks" | "activities" | "financial_entries";
 const fields: Record<Entity, string[]> = {
   companies: ["name","legal_name","tax_id","email","phone","website","industry","address","notes","status"],
   contacts: ["company_id","name","email","phone","position","is_primary","notes"],
@@ -14,12 +14,13 @@ const fields: Record<Entity, string[]> = {
   contracts: ["proposal_id","company_id","title","amount_cents","status","starts_on","ends_on","document_url","notes"],
   productions: ["title","company_id","contact_id","production_type","status","scheduled_at","delivery_date","budget_cents","team_notes"],
   catalog_items: ["name","category","description","price_cents","duration_minutes","status"],
+  message_templates: ["title","category","channel","body","status"],
   tasks: ["title","description","status","priority","due_at","company_id","opportunity_id"],
   activities: ["kind","subject","body","happened_at","company_id","contact_id","opportunity_id"],
   financial_entries: ["kind","description","amount_cents","status","due_date","paid_at","company_id","contract_id","category","notes"]
 };
 const required: Record<Entity, string[]> = {
-  companies:["name"], contacts:["name"], opportunities:["title"], proposals:["title"], contracts:["title"], productions:["title"], catalog_items:["name"], tasks:["title"], activities:["kind","subject"], financial_entries:["kind","description","amount_cents"]
+  companies:["name"], contacts:["name"], opportunities:["title"], proposals:["title"], contracts:["title"], productions:["title"], catalog_items:["name"], message_templates:["title","body"], tasks:["title"], activities:["kind","subject"], financial_entries:["kind","description","amount_cents"]
 };
 let pool: Pool | null = null;
 function db() {
