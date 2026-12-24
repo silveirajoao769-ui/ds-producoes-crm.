@@ -75,7 +75,7 @@ export async function PATCH(req: NextRequest) {
     const values = [...keys.map(k=>input[k]),id];
     const set = keys.map((k,i)=>`"${k}" = $${i+1}`).join(",");
     const timestampUpdate = entity === "activities" ? "" : ", updated_at = NOW()";
-    const result = await db().query(`UPDATE ${entity} SET ${set}${timestampUpdate} WHERE id = ${values.length} RETURNING *`,values);
+    const result = await db().query(`UPDATE ${entity} SET ${set}${timestampUpdate} WHERE id = $${values.length} RETURNING *`,values);
     if (!result.rowCount) return NextResponse.json({error:"Registro não encontrado."},{status:404});
     return NextResponse.json({data:result.rows[0]});
   } catch (error) { return fail(error); }
