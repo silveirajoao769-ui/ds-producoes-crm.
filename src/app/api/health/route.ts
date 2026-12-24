@@ -16,7 +16,10 @@ const requiredTables = [
   "tasks",
   "activities",
   "financial_entries",
-  "audit_logs"
+  "audit_logs",
+  "productions",
+  "catalog_items",
+  "message_templates"
 ];
 
 export async function GET() {
