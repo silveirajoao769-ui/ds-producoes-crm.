@@ -73,7 +73,7 @@ export async function PATCH(req: NextRequest) {
     const keys = Object.keys(input);
     if (!keys.length || keys.some(k => !fields[entity].includes(k))) return NextResponse.json({error:"Campos inválidos."},{status:400});
     const values = [...keys.map(k=>input[k]),id];
-    const set = keys.map((k,i)=>`"${k}" = ${i+1}`).join(",");
+    const set = keys.map((k,i)=>`"${k}" = $${i+1}`).join(",");
     const timestampUpdate = entity === "activities" ? "" : ", updated_at = NOW()";
     const result = await db().query(`UPDATE ${entity} SET ${set}${timestampUpdate} WHERE id = ${values.length} RETURNING *`,values);
     if (!result.rowCount) return NextResponse.json({error:"Registro não encontrado."},{status:404});
