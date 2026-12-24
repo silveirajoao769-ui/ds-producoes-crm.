@@ -186,3 +186,27 @@ CREATE TABLE IF NOT EXISTS productions (
 CREATE INDEX IF NOT EXISTS productions_status_date_idx ON productions(status, scheduled_at);
 CREATE INDEX IF NOT EXISTS productions_company_idx ON productions(company_id);
 CREATE INDEX IF NOT EXISTS catalog_items_status_idx ON catalog_items(status);
+
+
+-- Modelos de mensagens comerciais reutilizáveis
+CREATE TABLE IF NOT EXISTS message_templates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  category TEXT,
+  channel TEXT NOT NULL DEFAULT 'whatsapp' CHECK (channel IN ('whatsapp','email')),
+  body TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO message_templates (title, category, channel, body, status)
+SELECT v.title, v.category, v.channel, v.body, 'active'
+FROM (VALUES
+ ('Apresentação institucional','Prospecção','whatsapp','Olá, tudo bem? Aqui é da DS Produções. Trabalhamos com produção audiovisual e soluções para eventos e empresas. Gostaria de entender melhor o que vocês precisam e apresentar nosso trabalho. Podemos conversar?', 'whatsapp'),
+ ('Envio de orçamento','Comercial','whatsapp','Olá! Conforme conversamos, estou encaminhando a proposta da DS Produções. Se quiser ajustar algum detalhe ou tirar dúvidas, fico à disposição.', 'whatsapp'),
+ ('Retorno de proposta','Follow-up','whatsapp','Olá! Tudo bem? Passando para saber se conseguiu analisar a proposta da DS Produções. Se precisar de alguma informação ou ajuste, podemos conversar por aqui.', 'whatsapp'),
+ ('Confirmação de produção','Operação','whatsapp','Olá! Confirmando os detalhes da produção com a DS Produções. Data: [data]. Horário: [horário]. Local: [local]. Qualquer alteração, por favor nos avise por aqui.', 'whatsapp'),
+ ('Entrega de material','Pós-venda','whatsapp','Olá! A DS Produções finalizou o material combinado. Segue o link para acesso: [link]. Obrigado pela confiança e parceria!', 'whatsapp')
+) AS v(title, category, channel, body, ignored_channel)
+WHERE NOT EXISTS (SELECT 1 FROM message_templates m WHERE m.title = v.title);
