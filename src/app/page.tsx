@@ -26,7 +26,7 @@ export default function Home() {
     <main className="shell">
       <aside className={mobileMenu ? "sidebar sidebarOpen" : "sidebar"}>
         <div className="brand">
-          <div className="brandMark">DS</div>
+          <div className="brandLogo"><img src="/ds-producoes.svg" alt="DS Produções" /></div>
           <div><strong>DS PRODUÇÕES</strong><span>27.062.031/0001-23</span></div>
         </div>
         <div className="workspace"><span className="workspaceDot" /> Espaço de trabalho <b>⌄</b></div>
@@ -55,7 +55,7 @@ export default function Home() {
 
           <div className="welcomePanel">
             <div><span className="welcomeTag">DS PRODUÇÕES</span><h2>Seu comercial, em um só lugar.</h2><p>Organize relacionamentos, acompanhe oportunidades e transforme negociações em resultados.</p></div>
-            <div className="welcomeGraphic"><div className="graphicOrb">DS</div><span className="orbit orbitOne" /><span className="orbit orbitTwo" /></div>
+            <div className="welcomeGraphic"><div className="graphicLogo"><img src="/ds-producoes.svg" alt="DS Produções" /></div><span className="orbit orbitOne" /><span className="orbit orbitTwo" /></div>
           </div>
 
           <div className="sectionTitle"><div><h2>Indicadores comerciais</h2><p>Resumo da operação</p></div><span className="period">Este mês　⌄</span></div>
