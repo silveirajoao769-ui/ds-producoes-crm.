@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS companies (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS tax_id TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS companies_tax_id_unique ON companies(tax_id) WHERE tax_id IS NOT NULL AND tax_id <> '';
 
 CREATE TABLE IF NOT EXISTS contacts (
