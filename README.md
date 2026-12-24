@@ -2,6 +2,12 @@
 
 CRM comercial da DS Produções, construído com Next.js, TypeScript e PostgreSQL (Neon).
 
+## Identificação da empresa
+
+- Razão de uso no sistema: DS Produções
+- CNPJ: 27.062.031/0001-23
+- Identidade visual: preto, roxo (#7D20D2), azul (#1674DE) e branco.
+
 ## Desenvolvimento
 
 ```bash
