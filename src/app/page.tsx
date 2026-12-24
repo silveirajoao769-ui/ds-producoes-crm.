@@ -16,7 +16,7 @@ const modules = [
 ] as const;
 const labelFor=(key:string)=>({created_at:"Criado em",updated_at:"Atualizado em",name:"Nome",title:"Título",status:"Status",stage:"Etapa",value_cents:"Valor (centavos)",amount_cents:"Valor (centavos)",email:"E-mail",phone:"Telefone",company_id:"Empresa ID",id:"ID"} as Record<string,string>)[key]||key.replaceAll("_"," ");
 export default function Home(){
- const [active,setActive]=useState("Dashboard"),[rows,setRows]=useState<Row[]>([]),[counts,setCounts]=useState<Record<string,number>>({}),[loading,setLoading]=useState(false),[error,setError]=useState(""),[authenticated,setAuthenticated]=useState(false),[configured,setConfigured]=useState(true),[password,setPassword]=useState(""),[loginError,setLoginError]=useState(""),[editing,setEditing]=useState<Row|null>(null),[form,setForm]=useState<Row>({}),[mobileMenu,setMobileMenu]=useState(false);
+ const [active,setActive]=useState("Dashboard"),[rows,setRows]=useState<Row[]>([]),[counts,setCounts]=useState<Record<string,number>>({}),[loading,setLoading]=useState(false),[error,setError]=useState(""),[authenticated,setAuthenticated]=useState(false),[configured,setConfigured]=useState(true),[password,setPassword]=useState(""),[loginError,setLoginError]=useState(""),[editing,setEditing]=useState<Row|null>(null),[form,setForm]=useState<Row>({}),[formOpen,setFormOpen]=useState(false),[mobileMenu,setMobileMenu]=useState(false);
  const current=modules.find(m=>m.label===active)!;
  const refresh=useCallback(async(entity:string)=>{
    if(!entity)return;
