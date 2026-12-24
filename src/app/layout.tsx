@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "DS Produções | CRM",
-  description: "Gestão comercial e relacionamento com clientes da DS Produções.",
+  description: "CRM oficial da DS Produções: gestão comercial, clientes e oportunidades.",
   icons: { icon: "/ds-producoes.svg", shortcut: "/ds-producoes.svg", apple: "/ds-producoes.svg" }
 };
 
