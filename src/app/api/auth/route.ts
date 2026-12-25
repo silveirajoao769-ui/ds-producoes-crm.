@@ -1,23 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSession, clearSession, hasSession } from "@/lib/session";
-import { timingSafeEqual } from "node:crypto";
+import { verifyAdminPassword } from "@/lib/credentials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const password = process.env.CRM_ADMIN_PASSWORD;
-    const secret = process.env.CRM_SESSION_SECRET;
-    if (!password || !secret) {
-      return NextResponse.json({ error: "Configure CRM_ADMIN_PASSWORD e CRM_SESSION_SECRET na Vercel." }, { status: 503 });
+    if (!process.env.CRM_SESSION_SECRET) {
+      return NextResponse.json({ error: "A sessão ainda não está configurada na Vercel." }, { status: 503 });
     }
-
     const body = await req.json();
     const supplied = typeof body.password === "string" ? body.password : "";
-    const a = Buffer.from(supplied);
-    const b = Buffer.from(password);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    if (!supplied || !(await verifyAdminPassword(supplied))) {
       return NextResponse.json({ error: "Senha incorreta." }, { status: 401 });
     }
 
@@ -33,9 +28,7 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error) {
     console.error("[DS CRM] Login falhou:", error);
-    return NextResponse.json({
-      error: "Não foi possível entrar. Tente novamente."
-    }, { status: 503 });
+    return NextResponse.json({ error: "Não foi possível validar o acesso ou conectar ao banco." }, { status: 503 });
   }
 }
 
