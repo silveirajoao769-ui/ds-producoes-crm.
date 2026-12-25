@@ -1,44 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSession, clearSession, hasSession } from "@/lib/session";
 import { timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { Pool } from "pg";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-let pool: Pool | null = null;
-
-async function ensureDatabaseSchema() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL não configurado");
-  pool ??= new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
-    max: 1,
-    connectionTimeoutMillis: 8000,
-    idleTimeoutMillis: 10000
-  });
-
-  const schemaPath = join(process.cwd(), "database", "schema.sql");
-  const sql = await readFile(schemaPath, "utf8");
-  await pool.query(sql);
-
-  const requiredTables = [
-    "app_users", "companies", "contacts", "opportunities", "proposals",
-    "contracts", "tasks", "activities", "financial_entries", "audit_logs",
-    "productions", "catalog_items", "message_templates"
-  ];
-  const result = await pool.query<{ table_name: string }>(
-    "SELECT table_name FROM unnest($1::text[]) AS table_name WHERE to_regclass('public.' || table_name) IS NOT NULL",
-    [requiredTables]
-  );
-  const present = new Set(result.rows.map((row) => row.table_name));
-  const missingTables = requiredTables.filter((table) => !present.has(table));
-  if (missingTables.length) {
-    throw new Error("Tabelas ausentes após inicialização: " + missingTables.join(", "));
-  }
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -56,11 +21,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Senha incorreta." }, { status: 401 });
     }
 
-    // Inicialização idempotente: somente ocorre depois da senha administrativa correta.
-    await ensureDatabaseSchema();
-
     const session = createSession();
-    const response = NextResponse.json({ ok: true, database: "validated" });
+    const response = NextResponse.json({ ok: true });
     response.cookies.set(session.name, session.value, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -70,9 +32,9 @@ export async function POST(req: NextRequest) {
     });
     return response;
   } catch (error) {
-    console.error("[DS CRM] Login ou inicialização do banco falhou:", error);
+    console.error("[DS CRM] Login falhou:", error);
     return NextResponse.json({
-      error: "Não foi possível validar o banco. Confira DATABASE_URL, permissões do Neon e os logs da Vercel."
+      error: "Não foi possível entrar. Tente novamente."
     }, { status: 503 });
   }
 }

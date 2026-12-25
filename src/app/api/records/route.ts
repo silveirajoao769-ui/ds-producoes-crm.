@@ -1,96 +1,67 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Pool } from "pg";
+import { db } from "@/lib/db";
 import { hasSession } from "@/lib/session";
-
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Entity = "companies" | "contacts" | "opportunities" | "proposals" | "contracts" | "productions" | "catalog_items" | "message_templates" | "tasks" | "activities" | "financial_entries";
-const fields: Record<Entity, string[]> = {
-  companies: ["name","legal_name","tax_id","email","phone","website","industry","address","notes","status"],
-  contacts: ["company_id","name","email","phone","position","is_primary","notes"],
-  opportunities: ["company_id","contact_id","title","description","stage","value_cents","probability","expected_close_date","lost_reason"],
-  proposals: ["opportunity_id","company_id","code","title","amount_cents","status","valid_until","document_url","notes"],
-  contracts: ["proposal_id","company_id","title","amount_cents","status","starts_on","ends_on","document_url","notes"],
-  productions: ["title","company_id","contact_id","production_type","status","scheduled_at","delivery_date","budget_cents","team_notes"],
-  catalog_items: ["name","category","description","price_cents","duration_minutes","status"],
-  message_templates: ["title","category","channel","body","status"],
-  tasks: ["title","description","status","priority","due_at","company_id","opportunity_id"],
-  activities: ["kind","subject","body","happened_at","company_id","contact_id","opportunity_id"],
-  financial_entries: ["kind","description","amount_cents","status","due_date","paid_at","company_id","contract_id","category","notes"]
+// Mapa: nome na tela -> coluna que já existe no banco
+type Map = { table: string; cols: Record<string,string>; read?: Record<string,string>; where?: string; fixed?: Record<string,string> };
+const same = (...k: string[]) => Object.fromEntries(k.map(x => [x, x]));
+const E: Record<string, Map> = {
+  companies: { table: "companies", cols: { name:"trade_name", legal_name:"legal_name", tax_id:"cnpj", email:"email", phone:"whatsapp", website:"website", status:"status", notes:"notes" }, read: { name:"COALESCE(NULLIF(trade_name,''),legal_name)", phone:"COALESCE(NULLIF(whatsapp,''),phone)" } },
+  contacts: { table: "contacts", cols: { ...same("company_id","name","email","notes"), phone:"whatsapp", position:"role" }, read: { phone:"COALESCE(NULLIF(whatsapp,''),phone)" } },
+  opportunities: { table: "deals", cols: { ...same("company_id","title","stage","probability"), description:"notes", value_cents:"value", expected_close_date:"expected_close" } },
+  proposals: { table: "proposals", cols: { ...same("company_id","code","title","status","valid_until"), opportunity_id:"deal_id", amount_cents:"amount", notes:"content" } },
+  contracts: { table: "contracts", cols: { ...same("company_id","proposal_id","title","status","document_url","notes"), amount_cents:"amount", starts_on:"start_date", ends_on:"end_date" } },
+  productions: { table: "productions", cols: { ...same("company_id","title","status"), production_type:"category", scheduled_at:"start_at", delivery_date:"due_at", budget_cents:"budget", team_notes:"notes" } },
+  catalog_items: { table: "service_catalog", cols: same("name") },
+  message_templates: { table: "message_templates", cols: { title:"name", channel:"channel", body:"body" } },
+  tasks: { table: "activities", cols: same("title","description","due_at","company_id","completed_at"), read: { status:"CASE WHEN completed_at IS NOT NULL THEN 'Concluída' WHEN due_at < NOW() THEN 'Atrasada' ELSE 'Pendente' END" }, where: "due_at IS NOT NULL", fixed: { kind:"task" } },
+  activities: { table: "activities", cols: { ...same("kind","company_id"), subject:"title", body:"description" } },
+  financial_entries: { table: "finance_entries", cols: { ...same("description","status","due_date","company_id","contract_id","category"), kind:"entry_type", amount_cents:"amount", paid_at:"paid_at" } },
 };
-const required: Record<Entity, string[]> = {
-  companies:["name"], contacts:["name"], opportunities:["title"], proposals:["title"], contracts:["title"], productions:["title"], catalog_items:["name"], message_templates:["title","body"], tasks:["title"], activities:["kind","subject"], financial_entries:["kind","description","amount_cents"]
-};
-let pool: Pool | null = null;
-function db() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_NOT_CONFIGURED");
-  pool ??= new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3, connectionTimeoutMillis: 5000 });
-  return pool;
+const money = ["value_cents","amount_cents","budget_cents"];
+function select(m: Map) {
+  const cols = Object.entries(m.cols).map(([k,c]) => `${m.read?.[k] ?? (money.includes(k) ? `ROUND(${c}*100)::float8` : c)} AS "${k}"`);
+  for (const [k,sql] of Object.entries(m.read ?? {})) if (!(k in m.cols)) cols.push(`${sql} AS "${k}"`);
+  return ["id", ...cols].join(",");
 }
-function authorized(req: NextRequest) { return hasSession(req); }
-function entityFrom(req: NextRequest): Entity | null {
-  const raw = req.nextUrl.searchParams.get("entity") || "";
-  return Object.hasOwn(fields, raw) ? raw as Entity : null;
-}
-function fail(error: unknown) {
-  const message = error instanceof Error ? error.message : "";
-  if (message === "DATABASE_NOT_CONFIGURED") return NextResponse.json({error:"Banco de dados não configurado."},{status:503});
-  return NextResponse.json({error:"Não foi possível concluir a operação."},{status:500});
-}
-export async function GET(req: NextRequest) {
-  if (!authorized(req)) return NextResponse.json({error:"Acesso não autorizado."},{status:401});
-  const entity = entityFrom(req);
-  if (!entity) return NextResponse.json({error:"Módulo inválido."},{status:400});
+const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
+async function handle(req: NextRequest) {
+  if (!hasSession(req)) return bad("Acesso não autorizado.", 401);
+  const q = req.nextUrl.searchParams, name = q.get("entity") || "", id = q.get("id");
+  if (!Object.hasOwn(E, name)) return bad("Módulo inválido.");
+  const m = E[name];
   try {
-    const result = await db().query(`SELECT * FROM ${entity} ORDER BY created_at DESC LIMIT 500`);
-    return NextResponse.json({data:result.rows});
-  } catch (error) { return fail(error); }
+    if (req.method === "GET") {
+      const r = await db().query(`SELECT ${select(m)} FROM ${m.table} ${m.where ? "WHERE " + m.where : ""} ORDER BY created_at DESC LIMIT 1000`);
+      return NextResponse.json({ data: r.rows });
+    }
+    if (req.method !== "POST" && !id) return bad("ID ausente.");
+    if (req.method === "DELETE") {
+      const r = await db().query(`DELETE FROM ${m.table} WHERE id=$1`, [id]);
+      return r.rowCount ? NextResponse.json({ deleted: true }) : bad("Registro não encontrado.", 404);
+    }
+    const input = await req.json() as Record<string, unknown>;
+    const data: Record<string, unknown> = {};
+    for (const [k,v] of Object.entries(input)) {
+      if (!Object.hasOwn(m.cols, k)) return bad("Campo inválido: " + k);
+      // Vazio não é enviado na criação, para o banco usar o valor padrão
+      if (req.method === "POST" && (v === null || v === "")) continue;
+      data[m.cols[k]] = money.includes(k) && v !== null ? Number(v) / 100 : v;
+    }
+    if (req.method === "POST") {
+      Object.assign(data, m.fixed);
+      if (name === "companies") data.legal_name ||= data.trade_name;
+      if (name === "tasks") data.due_at ||= new Date().toISOString();
+    }
+    const keys = Object.keys(data), vals = Object.values(data);
+    if (!keys.length) return bad("Nada para salvar.");
+    const sql = req.method === "POST"
+      ? `INSERT INTO ${m.table} (${keys.join(",")}) VALUES (${keys.map((_,i)=>"$"+(i+1)).join(",")}) RETURNING id`
+      : `UPDATE ${m.table} SET ${keys.map((k,i)=>`${k}=$${i+1}`).join(",")} WHERE id=$${keys.length+1} RETURNING id`;
+    const r = await db().query(sql, req.method === "POST" ? vals : [...vals, id]);
+    return r.rowCount ? NextResponse.json({ data: r.rows[0] }) : bad("Registro não encontrado.", 404);
+  } catch (e) { console.error("[DS CRM]", e); return bad("Não foi possível concluir. Confira os campos obrigatórios.", 500); }
 }
-export async function POST(req: NextRequest) {
-  if (!authorized(req)) return NextResponse.json({error:"Acesso não autorizado."},{status:401});
-  const entity = entityFrom(req);
-  if (!entity) return NextResponse.json({error:"Módulo inválido."},{status:400});
-  try {
-    const body: unknown = await req.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({error:"Dados inválidos."},{status:400});
-    const input = body as Record<string, unknown>;
-    const keys = Object.keys(input);
-    if (keys.some(k => !fields[entity].includes(k)) || required[entity].some(k => input[k] === undefined || input[k] === null || input[k] === "")) return NextResponse.json({error:"Campos inválidos ou obrigatórios ausentes."},{status:400});
-    const values = keys.map(k => input[k]);
-    const columns = keys.map(k => `"${k}"`).join(",");
-    const params = keys.map((_,i)=>`$${i+1}`).join(",");
-    const result = await db().query(`INSERT INTO ${entity} (${columns}) VALUES (${params}) RETURNING *`,values);
-    return NextResponse.json({data:result.rows[0]},{status:201});
-  } catch (error) { return fail(error); }
-}
-export async function PATCH(req: NextRequest) {
-  if (!authorized(req)) return NextResponse.json({error:"Acesso não autorizado."},{status:401});
-  const entity = entityFrom(req);
-  const id = req.nextUrl.searchParams.get("id");
-  if (!entity || !id) return NextResponse.json({error:"Módulo ou ID inválido."},{status:400});
-  try {
-    const body: unknown = await req.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({error:"Dados inválidos."},{status:400});
-    const input = body as Record<string, unknown>;
-    const keys = Object.keys(input);
-    if (!keys.length || keys.some(k => !fields[entity].includes(k))) return NextResponse.json({error:"Campos inválidos."},{status:400});
-    const values = [...keys.map(k=>input[k]),id];
-    const set = keys.map((k,i)=>`"${k}" = $${i+1}`).join(",");
-    const timestampUpdate = entity === "activities" ? "" : ", updated_at = NOW()";
-    const result = await db().query(`UPDATE ${entity} SET ${set}${timestampUpdate} WHERE id = $${values.length} RETURNING *`,values);
-    if (!result.rowCount) return NextResponse.json({error:"Registro não encontrado."},{status:404});
-    return NextResponse.json({data:result.rows[0]});
-  } catch (error) { return fail(error); }
-}
-export async function DELETE(req: NextRequest) {
-  if (!authorized(req)) return NextResponse.json({error:"Acesso não autorizado."},{status:401});
-  const entity = entityFrom(req);
-  const id = req.nextUrl.searchParams.get("id");
-  if (!entity || !id) return NextResponse.json({error:"Módulo ou ID inválido."},{status:400});
-  try {
-    const result = await db().query(`DELETE FROM ${entity} WHERE id = $1 RETURNING id`,[id]);
-    if (!result.rowCount) return NextResponse.json({error:"Registro não encontrado."},{status:404});
-    return NextResponse.json({deleted:true});
-  } catch (error) { return fail(error); }
-}
+export { handle as GET, handle as POST, handle as PATCH, handle as DELETE };
