@@ -1,0 +1,42 @@
+name: Extrair adaptação do banco existente
+
+on:
+  push:
+    branches:
+      - crm/banco-existente
+    paths:
+      - .github/workflows/extrair.yml
+
+permissions:
+  contents: write
+
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout da branch de trabalho
+        uses: actions/checkout@v4
+        with:
+          ref: crm/banco-existente
+          fetch-depth: 0
+
+      - name: Extrair adaptação existente
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f ds-producoes-crm-neon.zip
+          mkdir -p /tmp/ds-neon
+          unzip -q ds-producoes-crm-neon.zip -d /tmp/ds-neon
+          root="$(find /tmp/ds-neon -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          test -n "$root"
+          cp -a "$root"/. .
+          rm -rf src/app/api/setup database ds-producoes-crm-neon.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração extraída."
+            exit 0
+          fi
+          git commit -m "Extrair adaptação para o banco Neon existente"
+          git push origin HEAD:crm/banco-existente
