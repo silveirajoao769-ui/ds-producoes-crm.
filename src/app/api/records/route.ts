@@ -54,13 +54,13 @@ const entities: Record<string, EntityMap> = {
       priority: "COALESCE(substring(description from '^\\[priority=(low|normal|high|urgent)\\]'), 'normal')",
       status: "CASE WHEN completed_at IS NOT NULL THEN 'Concluída' WHEN due_at < NOW() THEN 'Atrasada' ELSE 'Pendente' END"
     },
-    where: "kind = 'task' AND due_at IS NOT NULL",
-    fixed: { kind: "task" }
+    where: "kind IN ('task','follow_up') AND due_at IS NOT NULL",
+    fixed: { kind: "follow_up" }
   },
   activities: {
     table: "activities",
     cols: { ...same("kind", "company_id"), subject: "title", body: "description", opportunity_id: "deal_id" },
-    where: "kind <> 'task'"
+    where: "kind NOT IN ('task','follow_up')"
   },
   financial_entries: {
     table: "finance_entries",
@@ -110,7 +110,7 @@ async function handle(req: NextRequest) {
     if (req.method !== "POST" && !id) return bad("ID ausente.");
 
     if (req.method === "DELETE") {
-      const conditions = name === "tasks" ? "id = $1 AND kind = 'task'" : name === "activities" ? "id = $1 AND kind <> 'task'" : "id = $1";
+      const conditions = name === "tasks" ? "id = $1 AND kind IN ('task','follow_up')" : name === "activities" ? "id = $1 AND kind NOT IN ('task','follow_up')" : "id = $1";
       const result = await db().query(`DELETE FROM ${quote(map.table)} WHERE ${conditions} RETURNING id`, [id]);
       return result.rowCount ? NextResponse.json({ deleted: true }) : bad("Registro não encontrado.", 404);
     }
@@ -137,7 +137,7 @@ async function handle(req: NextRequest) {
         let description = String(input.description ?? "");
         if (req.method === "PATCH") {
           const existing = await db().query<{ description: string | null }>(
-            "SELECT description FROM activities WHERE id = $1 AND kind = 'task'",
+            "SELECT description FROM activities WHERE id = $1 AND kind IN ('task','follow_up')",
             [id]
           );
           if (!existing.rowCount) return bad("Tarefa não encontrada.", 404);
@@ -148,7 +148,7 @@ async function handle(req: NextRequest) {
         data.description = `[priority=${priority}]\n${description}`;
       }
       if (req.method === "POST") {
-        data.kind = "task";
+        data.kind = "follow_up";
         if (!data.due_at) data.due_at = new Date().toISOString();
       }
     }
@@ -162,7 +162,7 @@ async function handle(req: NextRequest) {
     const values = Object.values(data);
     const sql = req.method === "POST"
       ? `INSERT INTO ${quote(map.table)} (${columns.map(quote).join(",")}) VALUES (${columns.map((_, index) => "$" + (index + 1)).join(",")}) RETURNING id`
-      : `UPDATE ${quote(map.table)} SET ${columns.map((column, index) => quote(column) + " = $" + (index + 1)).join(",")} WHERE id = $${columns.length + 1}${name === "tasks" ? " AND kind = 'task'" : ""} RETURNING id`;
+      : `UPDATE ${quote(map.table)} SET ${columns.map((column, index) => quote(column) + " = $" + (index + 1)).join(",")} WHERE id = $${columns.length + 1}${name === "tasks" ? " AND kind IN ('task','follow_up')" : ""} RETURNING id`;
     const result = await db().query(sql, req.method === "POST" ? values : [...values, id]);
     return result.rowCount ? NextResponse.json({ data: result.rows[0] }, { status: req.method === "POST" ? 201 : 200 }) : bad("Registro não encontrado.", 404);
   } catch (error) {
