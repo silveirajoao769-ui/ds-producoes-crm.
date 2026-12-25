@@ -1,0 +1,23 @@
+name: Extrair CRM
+on:
+  push:
+    paths: ['.github/workflows/extrair.yml']
+permissions:
+  contents: write
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git checkout -b crm/banco-existente 2cd5882
+          unzip -q ds-producoes-crm-neon.zip -d /tmp/novo
+          cp -a /tmp/novo/*/. .
+          rm -rf src/app/api/setup database ds-producoes-crm-neon.zip
+          git config user.name "silveirajoao769-ui"
+          git config user.email "silveirajoao769-ui@users.noreply.github.com"
+          git add -A
+          git commit -m "Adaptar CRM ao banco existente"
+          git push origin crm/banco-existente
