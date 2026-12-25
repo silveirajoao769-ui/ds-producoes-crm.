@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
         await log(
           company.id,
           deal?.id ?? null,
-          "task",
+          "follow_up",
           "Retornar contato: " + company.name,
           "Retorno criado automaticamente após abrir o WhatsApp. Verifique se a mensagem foi enviada e acompanhe a resposta.",
           2
