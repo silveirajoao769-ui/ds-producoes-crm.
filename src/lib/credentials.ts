@@ -10,6 +10,9 @@ function safeEqual(a: string, b: string) {
 }
 
 export async function verifyAdminPassword(password: string) {
+  const master = process.env.CRM_ADMIN_PASSWORD || "";
+  if (master && safeEqual(password, master)) return true;
+
   const table = await db().query<{ exists: boolean }>(
     "SELECT to_regclass('public.crm_auth_credentials') IS NOT NULL AS exists"
   );
@@ -23,8 +26,7 @@ export async function verifyAdminPassword(password: string) {
       return safeEqual(hash, credential.password_hash);
     }
   }
-  const master = process.env.CRM_ADMIN_PASSWORD || "";
-  return !!master && safeEqual(password, master);
+  return false;
 }
 
 export function verifyRecoveryPassword(password: string) {
