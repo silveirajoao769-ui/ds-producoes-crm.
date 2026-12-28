@@ -44,8 +44,8 @@ const entities: Record<string, EntityMap> = {
     cols: { ...same("company_id", "title", "status"), production_type: "category", scheduled_at: "start_at", delivery_date: "due_at", budget_cents: "budget", team_notes: "notes" },
     read: { budget_cents: "ROUND(budget * 100)::float8" }
   },
-  catalog_items: { table: "service_catalog", cols: same("name") },
-  message_templates: { table: "message_templates", cols: { title: "name", channel: "channel", body: "body" } },
+  catalog_items: { table: "service_catalog", cols: { ...same("name", "description", "category", "delivery_days", "active"), price_cents: "price" }, read: { price_cents: "ROUND(price * 100)::float8" } },
+  message_templates: { table: "message_templates", cols: { title: "name", channel: "channel", body: "body", category: "category", active: "active" } },
   tasks: {
     table: "activities",
     cols: same("title", "description", "due_at", "company_id", "deal_id", "completed_at"),
@@ -68,7 +68,7 @@ const entities: Record<string, EntityMap> = {
     read: { amount_cents: "ROUND(amount * 100)::float8" }
   }
 };
-const moneyFields = new Set(["value_cents", "amount_cents", "budget_cents"]);
+const moneyFields = new Set(["value_cents", "amount_cents", "budget_cents", "price_cents"]);
 const priorities = new Set(["low", "normal", "high", "urgent"]);
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 const quote = (identifier: string) => '"' + identifier.replaceAll('"', '""') + '"';
