@@ -5,6 +5,8 @@ import { verifyAdminPassword } from "@/lib/credentials";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const TRUSTED_DEVICE_MAX_AGE = 60 * 60 * 24 * 180;
+
 export async function POST(req: NextRequest) {
   try {
     if (!process.env.CRM_SESSION_SECRET) {
@@ -17,13 +19,13 @@ export async function POST(req: NextRequest) {
     }
 
     const session = createSession();
-    const response = NextResponse.json({ ok: true });
+    const response = NextResponse.json({ ok: true, trustedDevice: true, sessionDays: 180 });
     response.cookies.set(session.name, session.value, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       path: "/",
-      maxAge: 60 * 60 * 12
+      maxAge: TRUSTED_DEVICE_MAX_AGE
     });
     return response;
   } catch (error) {
