@@ -46,9 +46,9 @@ CREATE TABLE IF NOT EXISTS contacts (
 );
 
 CREATE TABLE IF NOT EXISTS opportunities (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
-  contact_id UUID REFERENCES contacts(id) ON DELETE SET NULL,
+  id BIGSERIAL PRIMARY KEY,
+  company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
+  contact_id BIGINT REFERENCES contacts(id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   description TEXT,
   stage TEXT NOT NULL DEFAULT 'prospecting' CHECK (stage IN ('prospecting','qualification','proposal','negotiation','won','lost')),
@@ -100,8 +100,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent')),
   due_at TIMESTAMPTZ,
   assigned_to UUID REFERENCES app_users(id) ON DELETE SET NULL,
-  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
-  opportunity_id UUID REFERENCES opportunities(id) ON DELETE SET NULL,
+  company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
+  opportunity_id BIGINT REFERENCES opportunities(id) ON DELETE SET NULL,
   created_by UUID REFERENCES app_users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -128,8 +128,8 @@ CREATE TABLE IF NOT EXISTS financial_entries (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','overdue','cancelled')),
   due_date DATE,
   paid_at TIMESTAMPTZ,
-  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
-  contract_id UUID REFERENCES contracts(id) ON DELETE SET NULL,
+  company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
+  contract_id BIGINT REFERENCES contracts(id) ON DELETE SET NULL,
   category TEXT,
   notes TEXT,
   created_by UUID REFERENCES app_users(id) ON DELETE SET NULL,
