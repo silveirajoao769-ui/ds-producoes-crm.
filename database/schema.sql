@@ -34,7 +34,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS companies_tax_id_unique ON companies(tax_id) W
 
 CREATE TABLE IF NOT EXISTS contacts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
+  company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
   name TEXT NOT NULL,
   email TEXT,
   phone TEXT,
@@ -63,8 +63,8 @@ CREATE TABLE IF NOT EXISTS opportunities (
 
 CREATE TABLE IF NOT EXISTS proposals (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  opportunity_id UUID REFERENCES opportunities(id) ON DELETE SET NULL,
-  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
+  opportunity_id BIGINT REFERENCES opportunities(id) ON DELETE SET NULL,
+  company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
   code TEXT UNIQUE,
   title TEXT NOT NULL,
   amount_cents BIGINT NOT NULL DEFAULT 0 CHECK (amount_cents >= 0),
@@ -79,8 +79,8 @@ CREATE TABLE IF NOT EXISTS proposals (
 
 CREATE TABLE IF NOT EXISTS contracts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  proposal_id UUID REFERENCES proposals(id) ON DELETE SET NULL,
-  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
+  proposal_id BIGINT REFERENCES proposals(id) ON DELETE SET NULL,
+  company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   amount_cents BIGINT NOT NULL DEFAULT 0 CHECK (amount_cents >= 0),
   status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','completed','cancelled')),
@@ -113,9 +113,9 @@ CREATE TABLE IF NOT EXISTS activities (
   subject TEXT NOT NULL,
   body TEXT,
   happened_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
-  contact_id UUID REFERENCES contacts(id) ON DELETE SET NULL,
-  opportunity_id UUID REFERENCES opportunities(id) ON DELETE SET NULL,
+  company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
+  contact_id BIGINT REFERENCES contacts(id) ON DELETE SET NULL,
+  opportunity_id BIGINT REFERENCES opportunities(id) ON DELETE SET NULL,
   created_by UUID REFERENCES app_users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -171,8 +171,8 @@ CREATE TABLE IF NOT EXISTS catalog_items (
 
 CREATE TABLE IF NOT EXISTS productions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
-  contact_id UUID REFERENCES contacts(id) ON DELETE SET NULL,
+  company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
+  contact_id BIGINT REFERENCES contacts(id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   production_type TEXT,
   status TEXT NOT NULL DEFAULT 'briefing' CHECK (status IN ('briefing','scheduled','in_progress','editing','review','delivered','cancelled')),
